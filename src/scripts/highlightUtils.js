@@ -26,17 +26,15 @@ const VALID_COLORS = new Set(
   HIGHLIGHT_COLORS.map((color) => color.id)
 );
 
-function isWordCharacter(character) {
-  return Boolean(
-    character && /[\p{L}\p{N}_]/u.test(character)
-  );
-}
+const MAX_PHRASE_LENGTH = 160;
+const WORD_CHARACTER = '[\\p{L}\\p{M}\\p{N}_]';
+const STARTS_WITH_WORD_CHARACTER = new RegExp(`^${WORD_CHARACTER}`, 'u');
+const ENDS_WITH_WORD_CHARACTER = new RegExp(`${WORD_CHARACTER}$`, 'u');
 
 export function normalizeHighlights(highlights) {
   if (!Array.isArray(highlights)) return [];
 
-  const result = [];
-  const seen = new Set();
+  const byPhrase = new Map();
 
   for (const item of highlights) {
     if (!item || typeof item !== 'object') continue;
@@ -49,29 +47,23 @@ export function normalizeHighlights(highlights) {
       ? item.color
       : 'yellow';
 
-    if (!text || text.length > 160) continue;
+    if (!text || text.length > MAX_PHRASE_LENGTH) continue;
 
-    const key = `${text.toLocaleLowerCase()}::${color}`;
-
-    if (seen.has(key)) continue;
-
-    seen.add(key);
-
-    result.push({
+    // Older versions appended colors to the same phrase.
+    byPhrase.set(text.toLocaleLowerCase(), {
       id: String(item.id || crypto.randomUUID()),
       text,
       color
     });
   }
 
-  return result;
+  return [...byPhrase.values()];
 }
 
 /*
  * Find every occurrence of every highlighted phrase.
  *
- * Whole-word matching is used when the phrase begins
- * and ends with letters or numbers.
+ * Check word boundaries on the sides that touch word characters.
  */
 
 export function getHighlightRanges(content, highlights = []) {
@@ -83,48 +75,28 @@ export function getHighlightRanges(content, highlights = []) {
   for (const highlight of normalized) {
     const phrase = highlight.text;
 
-    const lowerSource = source.toLocaleLowerCase();
-    const lowerPhrase = phrase.toLocaleLowerCase();
+    const literal = phrase
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/ /g, '\\s+');
+    const leftBoundary = STARTS_WITH_WORD_CHARACTER.test(phrase)
+      ? `(?<!${WORD_CHARACTER})`
+      : '';
+    const rightBoundary = ENDS_WITH_WORD_CHARACTER.test(phrase)
+      ? `(?!${WORD_CHARACTER})`
+      : '';
+    const pattern = new RegExp(`${leftBoundary}${literal}${rightBoundary}`, 'giu');
 
-    let searchFrom = 0;
-
-    while (searchFrom < source.length) {
-      const start = lowerSource.indexOf(
-        lowerPhrase,
-        searchFrom
-      );
-
-      if (start < 0) break;
-
-      const end = start + phrase.length;
-
-      const first = phrase[0];
-      const last = phrase[phrase.length - 1];
-
-      const checkLeft = isWordCharacter(first);
-      const checkRight = isWordCharacter(last);
-
-      const previous = source[start - 1] || '';
-      const next = source[end] || '';
-
-      const leftBoundary =
-        !checkLeft || !isWordCharacter(previous);
-
-      const rightBoundary =
-        !checkRight || !isWordCharacter(next);
-
-      if (leftBoundary && rightBoundary) {
-        ranges.push({
-          start,
-          end,
-          color: highlight.color,
-          text: highlight.text,
-          id: highlight.id,
-          length: end - start
-        });
-      }
-
-      searchFrom = start + Math.max(1, phrase.length);
+    for (const match of source.matchAll(pattern)) {
+      const start = match.index;
+      const length = match[0].length;
+      ranges.push({
+        start,
+        end: start + length,
+        color: highlight.color,
+        text: phrase,
+        id: highlight.id,
+        length
+      });
     }
   }
 
@@ -224,25 +196,20 @@ export function addPhraseHighlight(
   const cleanPhrase = String(phrase || '')
     .replace(/\s+/g, ' ')
     .trim();
+  const current = normalizeHighlights(currentHighlights);
 
-  if (!cleanPhrase) {
-    return normalizeHighlights(currentHighlights);
-  }
+  if (!cleanPhrase || cleanPhrase.length > MAX_PHRASE_LENGTH) return current;
 
   if (!VALID_COLORS.has(color)) {
     color = 'yellow';
   }
 
-  const current = normalizeHighlights(currentHighlights);
-
-  const exists = current.some(
-    (item) =>
-      item.text.toLocaleLowerCase() ===
-      cleanPhrase.toLocaleLowerCase() &&
-      item.color === color
-  );
-
-  if (exists) return current;
+  const key = cleanPhrase.toLocaleLowerCase();
+  const index = current.findIndex((item) => item.text.toLocaleLowerCase() === key);
+  if (index !== -1) {
+    current[index] = { ...current[index], color };
+    return current;
+  }
 
   return [
     ...current,

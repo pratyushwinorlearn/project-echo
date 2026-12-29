@@ -49,6 +49,7 @@ import SettingsPanel from './settings/SettingsPanel';
 import KnowledgeLibrary from './knowledge/KnowledgeLibrary';
 
 import AIAssistant from './assistant/AIAssistant';
+import AnswerScopeControls, { useAnswerScope } from './assistant/AnswerScope';
 
 import ScriptLibrary from './scripts/ScriptLibrary';
 
@@ -256,6 +257,10 @@ function CompactView({
   captureProtection,
   toggleCaptureProtection
 }) {
+  const scope = useAnswerScope();
+  const scopeError = scope.projectError || (scope.loadingProjects
+    ? 'Loading projects…'
+    : 'Select an available project to continue.');
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [speechStatus, setSpeechStatus] = useState('idle');
@@ -307,6 +312,7 @@ function CompactView({
   const [detectedQuestion, setDetectedQuestion] = useState('');
 
   const [answerText, setAnswerText] = useState('');
+  const [answerScopeLabel, setAnswerScopeLabel] = useState('');
 
   const [answerError, setAnswerError] = useState('');
 
@@ -395,6 +401,7 @@ function CompactView({
   const capturedUtterancesRef = useRef([]);
 
   const capturedQuestionRef = useRef('');
+  const captureScopeRef = useRef(null);
 
   const capturedConversationRef = useRef('');
 
@@ -936,7 +943,8 @@ function CompactView({
 
   const requestAIAnswer = async (
     question,
-    conversation
+    conversation,
+    answerScope
   ) => {
     setAnswerError('');
 
@@ -953,11 +961,10 @@ function CompactView({
         );
       }
 
-      // Search all indexed projects with BM25 before answer generation.
-
       const result = await askKnowledgeQuestion({
         question,
-        projectId: null,
+        mode: answerScope.mode,
+        projectId: answerScope.projectId || null,
         conversation: conversation || '',
         answerStyle: 'natural'
       });
@@ -989,6 +996,10 @@ function CompactView({
       };
 
       setAnswerText(newAnswer);
+      const modeLabel = answerScope.mode === 'documents' ? 'Documents' : 'Interview';
+      setAnswerScopeLabel(answerScope.selectedProject
+        ? `${modeLabel} · ${answerScope.selectedProject.name}`
+        : modeLabel);
 
       setAskStatus('done');
 
@@ -1039,6 +1050,7 @@ function CompactView({
   const generateAnswerFromQuestion = async (question) => {
     if (processingQuestionRef.current) return;
 
+    const answerScope = captureScopeRef.current;
     processingQuestionRef.current = true;
 
     clearQuestionTimers();
@@ -1091,10 +1103,7 @@ function CompactView({
       );
     }
 
-    await requestAIAnswer(
-      question,
-      conversation
-    );
+    await requestAIAnswer(question, conversation, answerScope);
   };
 
   /* =========================================
@@ -1111,14 +1120,20 @@ function CompactView({
 
     if (processingQuestionRef.current) return;
 
+    if (!scope.canAsk) {
+      setAnswerError(scopeError);
+      return;
+    }
+
     processingQuestionRef.current = true;
 
     capturedQuestionRef.current = question;
 
-    await requestAIAnswer(
-      question,
-      capturedConversationRef.current
-    );
+    const capturedScope = captureScopeRef.current;
+    const conversation = capturedScope?.mode === scope.mode && capturedScope.projectId === scope.projectId
+      ? capturedConversationRef.current
+      : '';
+    await requestAIAnswer(question, conversation, scope);
   };
 
   const retryAnswer = async () => {
@@ -1134,7 +1149,6 @@ function CompactView({
 
     const transcript = questionPartsRef.current
       .join(' ')
-      .replace(/\s+/g, ' ')
       .trim();
 
     questionPartsRef.current = [];
@@ -1202,6 +1216,7 @@ function CompactView({
 
   const startQuestionCapture = async () => {
     if (
+      !scope.canAsk ||
       askStatus === 'connecting' ||
       askStatus === 'capturing' ||
       askStatus === 'generating'
@@ -1229,6 +1244,7 @@ function CompactView({
     capturedQuestionRef.current = '';
 
     capturedConversationRef.current = '';
+    captureScopeRef.current = scope;
 
     processingQuestionRef.current = false;
 
@@ -1514,8 +1530,7 @@ function CompactView({
   const askDisabled =
     askStatus === 'connecting' ||
     askStatus === 'generating' ||
-    systemAudioSupport === null ||
-    systemAudioSupport?.supported === false;
+    (!isQuestionCapturing && (!scope.canAsk || systemAudioSupport?.supported !== true));
 
   /* =========================================
      SCRIPT / ANSWER WORD RENDERING
@@ -1619,12 +1634,15 @@ function CompactView({
           Teleprompter
         </span>
 
+        <AnswerScopeControls scope={scope} disabled={isQuestionCapturing || isQuestionGenerating} />
+
         <div className="compact-actions no-drag">
           {viewMode === 'answer' && (
             <button
               type="button"
               className="compact-back-button"
               onClick={backToScript}
+              disabled={isQuestionGenerating}
               title="Return to your script"
             >
               <RotateCcw size={11} />
@@ -1729,7 +1747,8 @@ function CompactView({
                 }}
                 disabled={
                   !detectedQuestion.trim() ||
-                  isQuestionGenerating
+                  isQuestionGenerating ||
+                  !scope.canAsk
                 }
                 title="Generate a new answer from the edited question"
               >
@@ -1770,12 +1789,16 @@ function CompactView({
                     type="button"
                     className="answer-retry-button"
                     onClick={retryAnswer}
+                    disabled={!scope.canAsk}
                   >
                     Try again
                   </button>
                 </div>
               ) : answerText ? (
-                answerRenderNodes
+                <>
+                  {answerRenderNodes}
+                  <small className="compact-answer-scope">{answerScopeLabel}</small>
+                </>
               ) : (
                 'Your answer will appear here.'
               )}
@@ -1812,8 +1835,9 @@ function CompactView({
             onClick={handleAskClick}
             disabled={askDisabled}
             title={
-              systemAudioSupport?.message ||
-              'Capture one meeting question and generate an answer'
+              !scope.canAsk && !isQuestionCapturing
+                ? scopeError
+                : systemAudioSupport?.message || 'Capture one meeting question and generate an answer'
             }
           >
             {isQuestionCapturing ? (
@@ -1844,7 +1868,7 @@ function CompactView({
               footerStatus
             }
           >
-            {footerStatus}
+            {askStatus === 'idle' && !scope.canAsk ? scopeError : footerStatus}
           </span>
 
           <span className="compact-meta">

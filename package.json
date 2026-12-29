@@ -1,6 +1,6 @@
 {
   "name": "project-echo",
-  "version": "0.1.2-beta.2",
+  "version": "0.1.2-beta.3",
   "description": "A cross-platform AI speaking companion with a floating teleprompter, live speech tracking and project-aware answers.",
   "license": "MIT",
   "repository": {
@@ -26,6 +26,8 @@
     "start": "electron .",
     "check:electron": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/ai/secureCredentialStore.cjs && node --check electron/ai/aiManager.cjs && node --check electron/ai/providerRegistry.cjs && node --check electron/ai/providers/anthropic.cjs && node --check electron/ai/providers/openaiCompatible.cjs && node --check electron/knowledge/bm25Engine.cjs && node --check electron/knowledge/documentChunker.cjs && node --check electron/knowledge/documentExtractor.cjs && node --check electron/knowledge/documentManager.cjs && node --check electron/knowledge/knowledgeController.cjs && node --check electron/meeting/systemAudioController.cjs && node --check electron/scripts/scriptController.cjs && node --check electron/scripts/scriptManager.cjs && node --check electron/speech/deepgramProvider.cjs",
     "test:deepgram": "node scripts/test-deepgram.cjs",
+    "test:renderer": "node --test scripts/test-renderer.mjs",
+    "test:answers": "node --test scripts/test-answer-modes.cjs",
     "dist": "npm run build && electron-builder",
     "dist:win": "npm run build && electron-builder --win nsis --x64",
     "dist:mac": "npm run build && electron-builder --mac dmg zip",

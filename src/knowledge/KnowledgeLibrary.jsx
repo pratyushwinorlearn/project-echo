@@ -800,6 +800,7 @@ export default function KnowledgeLibrary() {
       }
 
       const result = await askKnowledgeQuestion({
+        mode: 'documents',
         question: questionText,
         projectId,
         answerStyle: 'natural'

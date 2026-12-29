@@ -2,6 +2,8 @@
 
 **A desktop speaking companion with a floating teleprompter, live speech tracking, meeting-question capture, and project-aware AI assistance.**
 
+![Project Echo answering a question in Documents mode, then practicing a technical interview question](docs/media/echo-demo.gif)
+
 > **Status: pre-release beta preparation.** Echo is under active development. The repository is being prepared for an initial public beta; installers, platform coverage, and the release process still require validation. Expect bugs and breaking changes.
 
 ## What Echo does
@@ -13,6 +15,7 @@ Project Echo combines a compact floating teleprompter with an expanded desktop d
 - A manual meeting-question workflow that can capture audio, transcribe a question, and generate a spoken-style answer.
 - AI provider settings for user-supplied credentials (BYOK).
 - A local Project Knowledge Library for importing documentation and source files, indexing them with BM25, searching passages, and generating answers grounded in retrieved project material.
+- Documents mode for questions scoped to one indexed project and Interview mode for general, project-specific, and personal practice questions in the dashboard and floating teleprompter.
 - A settings area for appearance and supported capture-privacy controls.
 - A floating teleprompter and a dashboard window, with system-tray behaviour in the current desktop implementation.
 

@@ -45,5 +45,11 @@ jobs:
           node --check electron/ai/providers/openaiCompatible.cjs
           node --check electron/ai/providers/anthropic.cjs
 
+      - name: Test renderer logic
+        run: npm run test:renderer
+
+      - name: Test answer modes
+        run: npm run test:answers
+
       - name: Build renderer
         run: npm run build

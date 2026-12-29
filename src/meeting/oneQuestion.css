@@ -51,6 +51,30 @@
    BACK TO SCRIPT
 ========================================= */
 
+.compact-header .answer-scope-controls {
+  gap: 4px;
+  margin-left: auto;
+}
+
+.compact-header .answer-scope-controls select {
+  height: 24px;
+  max-width: min(145px, 28vw);
+  padding: 0 2px 0 5px;
+  font-size: 10px;
+}
+
+.compact-header .answer-scope-controls select:first-child,
+.compact-header .compact-actions {
+  flex-shrink: 0;
+}
+
+.compact-answer-scope {
+  display: block;
+  margin-top: 6px;
+  color: #666;
+  font-size: 10px;
+}
+
 .compact-back-button {
   height: 25px;
   padding: 0 9px;
