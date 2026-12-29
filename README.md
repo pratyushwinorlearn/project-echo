@@ -2,7 +2,7 @@
 
 **A desktop speaking companion with a floating teleprompter, live speech tracking, meeting-question capture, and project-aware AI assistance.**
 
-![Project Echo answering a question in Documents mode, then practicing a technical interview question](docs/media/echo-demo.gif)
+![The floating Project Echo teleprompter opens on a clean Windows desktop and follows the spoken script](docs/media/echo-script-tracking.gif)
 
 > **Status: pre-release beta preparation.** Echo is under active development. The repository is being prepared for an initial public beta; installers, platform coverage, and the release process still require validation. Expect bugs and breaking changes.
 
@@ -20,6 +20,24 @@ Project Echo combines a compact floating teleprompter with an expanded desktop d
 - A floating teleprompter and a dashboard window, with system-tray behaviour in the current desktop implementation.
 
 Features and platform availability vary. See [Platform support](docs/PLATFORM_SUPPORT.md) before relying on audio capture, capture protection, window positioning, or tray behaviour on a particular operating system.
+
+## Floating teleprompter demos
+
+The demos show the full Windows desktop with sample scripts, simulated transcripts, and sample answers.
+
+### Ask about a project
+
+Capture a question and answer it from the selected project's indexed documents.
+
+![Echo captures a question about its document index and answers in Documents mode above the Windows desktop](docs/media/echo-project-questions.gif)
+
+### Practice an interview question
+
+Practice answering a general technical question with no project selected.
+
+![Echo answers a dependency injection question in Interview mode above the Windows desktop](docs/media/echo-interview-practice.gif)
+
+[See Documents and Interview modes in the dashboard](docs/media/echo-demo.gif).
 
 ## Beta status and limitations
 
